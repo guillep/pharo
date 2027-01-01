@@ -480,6 +480,38 @@ FreeTypeCacheTest >> testSetMaximumSizeUnbounded [
 ]
 
 { #category : 'tests' }
+FreeTypeCacheTest >> testShutDownWithoutQuittingWaitsForTheGlyphBeingRendered [
+	"Otherwise the image is saved in the middle of the rendering, that continues with null addresses when the image starts"
+
+	| renderingStarted finishRendering shutDownDone isRendered isRenderedAtShutDown |
+	renderingStarted := Semaphore new.
+	finishRendering := Semaphore new.
+	shutDownDone := Semaphore new.
+	isRendered := false.
+	[
+		FreeTypeCache current
+			atFont: font1
+			charCode: 1
+			type: FreeTypeCacheGlyph
+			scale: 1
+			ifAbsentPut: [
+				renderingStarted signal.
+				finishRendering wait.
+				isRendered := true.
+				font1XGlyph ] ] fork.
+	renderingStarted wait.
+	"With a higher priority, the shut down runs until it ends or waits"
+	[
+		FreeTypeCache shutDown: false.
+		isRenderedAtShutDown := isRendered.
+		shutDownDone signal ] forkAt: Processor activePriority + 1.
+	finishRendering signal.
+	shutDownDone wait.
+
+	self assert: isRenderedAtShutDown
+]
+
+{ #category : 'tests' }
 FreeTypeCacheTest >> testSingleton [
 
 	self assert: FreeTypeCache current class equals: FreeTypeCache.

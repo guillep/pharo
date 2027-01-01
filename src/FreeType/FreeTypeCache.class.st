@@ -65,8 +65,9 @@ FreeTypeCache class >> initialize [
 
 { #category : 'system startup' }
 FreeTypeCache class >> shutDown: isImageQuitting [
+	"Do it also when the image is saved without quitting: removing all waits for the glyph that is being rendered.
+	Otherwise the saved image restarts in the middle of that rendering, with its external addresses set to null, and the VM crashes."
 
-	isImageQuitting ifFalse: [ ^ self ].
 	(current isNotNil and: [ self clearCacheOnShutdown ])
 		ifTrue:[
 			self current removeAll.
