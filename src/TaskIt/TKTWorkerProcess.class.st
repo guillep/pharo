@@ -97,6 +97,18 @@ TKTWorkerProcess >> stop [
 		process := nil ]
 ]
 
+{ #category : 'start-stop' }
+TKTWorkerProcess >> suspendIfIdle [
+	"Answer true if I was waiting for a task. From then on I do not take tasks.
+	No other process runs in the middle. Otherwise I could take a task after the test, and that task would be lost when I stop."
+
+	^ [
+	  | isIdle |
+	  isIdle := self isFree and: [ self isRunning and: [ process isWaiting ] ].
+	  isIdle ifTrue: [ process suspend ].
+	  isIdle ] valueUnpreemptively
+]
+
 { #category : 'accessing' }
 TKTWorkerProcess >> taskQueue [
 	^ taskQueue

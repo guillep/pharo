@@ -146,13 +146,11 @@ TKTCommonQueueWorkerPool >> privateNewWorker [
 
 { #category : 'private' }
 TKTCommonQueueWorkerPool >> privateRemoveIdleWorkerIfNeeded [
-	| removing free waitingFree |
+	| removing free |
 	free := self privateFreeWorkers.
 	free size <= taskQueue size
 		ifTrue: [ ^ self ].
-	waitingFree := free select: [ :each | each process process isWaiting ].
-	waitingFree ifEmpty: [ ^ self ].
-	removing := waitingFree anyOne.
+	removing := free detect: [ :each | each suspendIfIdle ] ifNone: [ ^ self ].
 	workers remove: removing.
 	removing stop
 ]

@@ -7,6 +7,45 @@ Class {
 }
 
 { #category : 'tests' }
+TKTWorkerTest >> testSuspendIfIdleDoesNotSuspendAWorkerThatWaitsInsideATask [
+
+	| worker started finish future |
+	worker := TKTWorker new.
+	worker start.
+	[
+		started := Semaphore new.
+		finish := Semaphore new.
+		future := worker future: [
+			          started signal.
+			          finish wait.
+			          42 ].
+		self deny: (started waitTimeoutSeconds: 5).
+		self deny: worker suspendIfIdle.
+		finish signal.
+		self assert: (future synchronizeTimeout: 5 seconds) equals: 42 ]
+		ensure: [ worker stop ]
+]
+
+{ #category : 'tests' }
+TKTWorkerTest >> testSuspendIfIdleSuspendsAWorkerThatWaitsForATask [
+
+	| worker isExecuted |
+	worker := TKTWorker new.
+	worker start.
+	[
+		(worker future: [ 1 ]) synchronizeTimeout: 5 seconds.
+		"The worker ends the task and waits for the next one"
+		[ worker process process isWaiting ] whileFalse: [ 1 milliSecond wait ].
+		self assert: worker suspendIfIdle.
+
+		isExecuted := false.
+		worker schedule: [ isExecuted := true ].
+		10 milliSeconds wait.
+		self deny: isExecuted ]
+		ensure: [ worker stop ]
+]
+
+{ #category : 'tests' }
 TKTWorkerTest >> testWorkerExceptionIsHandledByExceptionHandler [
 
 	| error worker done |

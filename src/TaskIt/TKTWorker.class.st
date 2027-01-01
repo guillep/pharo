@@ -195,6 +195,13 @@ TKTWorker >> stop [
 	self noteDoesNotNeedToBeFinalized
 ]
 
+{ #category : 'starting' }
+TKTWorker >> suspendIfIdle [
+	"Answer true if I was waiting for a task. From then on I do not take tasks."
+
+	^ process isNotNil and: [ process suspendIfIdle ]
+]
+
 { #category : 'accessing' }
 TKTWorker >> taskQueue: anAtomicSharedQueue [
 	queue := anAtomicSharedQueue.
